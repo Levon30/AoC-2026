@@ -1,5 +1,3 @@
-from collections import defaultdict
-
 def solve_a(text: str) -> int:
 
     if '\n' in text:
