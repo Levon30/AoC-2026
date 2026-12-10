@@ -1,12 +1,12 @@
 from PIL import Image, ImageDraw
 import colorsys
-import sys
-sys.setrecursionlimit(100000)
-
 
 def get_colour(i: int) -> str:
-    if i <= 0:
-        return '#000000'
+    if i == 0:
+        return 'black'
+    if i == -1:
+        return 'lightgray'
+
     angle = 137.50776405
     hue = (i * angle) % 360
     r, g, b = colorsys.hsv_to_rgb(hue/360, 0.75, 0.95)
@@ -56,13 +56,15 @@ def get_tile(top: bool, bottom: bool, left: bool, right: bool) -> str:
 
 
 class Board:
-    def __init__(self, text: str):
+    def __init__(self, text: str, skip_components: bool):
         self.tiles: list[list[str]] = [list(line) for line in text.split('\n')]
         self.height = len(self.tiles)
         self.width = len(self.tiles[0])
         self.build(self._get_broken_tiles())
         self.components: list[set[tuple[int, int]]] = []
-        self.find_components()
+        self.component_dict: dict[tuple[int, int], int] = {}
+        if not skip_components:
+            self.find_components()
 
     def get_connecting_sides(self, x: int, y: int) -> None | list[bool | None]:
         if self.tiles[y][x] != '.':
@@ -107,7 +109,7 @@ class Board:
 
         must_connect = sides.count(True)
         if must_connect > 2:
-            # This happens when deduce is called in b)
+            # This may happen when deduce is called in b)
             return None
         if must_connect > 1:
             return get_tile(*[side is True for side in sides])
@@ -138,7 +140,7 @@ class Board:
                     out.add((x, y))
         return out
 
-    def build(self, tiles: set[tuple[int, int]]) -> None:
+    def build(self, tiles: set[tuple[int, int]]) -> set[tuple[int, int]]:
         new = set()
         for x, y in tiles:
             set_tile = self.deduce(x, y)
@@ -148,12 +150,14 @@ class Board:
             self.tiles[y][x] = set_tile
 
         if not new:
-            return
+            return new
 
         surrounds = set()
         for x, y in new:
             surrounds.update(self.get_surrounds(x, y))
-        self.build(surrounds)
+        more = self.build(surrounds)
+        new.update(more)
+        return new
 
     def complete(self) -> None:
         updated = set()
@@ -172,12 +176,14 @@ class Board:
             if not self.guess(x, y, tile2):
                 self.tiles[y][x] = tile1
                 updated.add((x, y))
+
         if updated:
             surrounds = set()
             for point in updated:
                 surrounds.update(self.get_surrounds(*point))
-            self.build(surrounds)
-            self.find_components()
+            new = self.build(surrounds)
+            updated.update(new)
+            self.find_new_components(updated)
             self.complete()
 
     def get_connected_points(self, x, y) -> list[tuple[int, int]]:
@@ -257,11 +263,47 @@ class Board:
                 self._find_component(component, x, y)
                 found.update(component)
                 self.components.append(component)
+        self.make_component_dict()
+
+    def find_new_components(self, points: set[tuple[int, int]]) -> None:
+        for x, y in points:
+            components = []
+            for point in self.get_connected_points(x, y):
+                if self.tiles[point[1]][point[0]] != '.':
+                    component = self.get_component(*point)
+                    if component > -1:
+                        components.append(self.components[component])
+
+            if not components:
+                self.components.append({(x, y)})
+                self.component_dict[(x, y)] = len(self.components)-1
+                continue
+
+            if len(components) == 1 or components[0] is components[1]:
+                component = components.pop()
+                component.add((x, y))
+                self.component_dict[(x, y)] = self.components.index(component)
+                continue
+
+            # We merge components[0] and components[1]
+            index = self.components.index(components[0])
+            for p in components[1]:
+                self.component_dict[p] = index
+            self.component_dict[(x, y)] = index
+            components[0].update(components[1])
+            components[0].add((x, y))
+            components[1].clear()
+            # self.components.remove(components[1])
+
+    def make_component_dict(self) -> None:
+        self.component_dict = {}
+        for i, component in enumerate(self.components):
+            for point in component:
+                self.component_dict[point] = i
 
     def get_component(self, x: int, y: int) -> int:
-        for i, component in enumerate(self.components):
-            if (x, y) in component:
-                return i
+        if (x, y) in self.component_dict:
+            return self.component_dict[(x, y)]
         return -1
 
     def print(self) -> None:
@@ -316,9 +358,9 @@ class Board:
                     "J": [(cx, cy), (cx, y), (x, cy)],
                 }
 
-                # for endpoint in endpoints[tile][1:]:
-                #    draw.line([endpoints[tile][0], endpoint], fill=colour, width=line_width)
-                draw.line(endpoints[tile][1:], fill=colour, width=line_width)
+                for endpoint in endpoints[tile][1:]:
+                   draw.line([endpoints[tile][0], endpoint], fill=colour, width=line_width)
+                # draw.line(endpoints[tile][1:], fill=colour, width=line_width)
 
         return img
 
@@ -327,7 +369,7 @@ def solve(text: str, part_a: bool) -> int | tuple[int, ...]:
     if '\n\n' in text:
         return tuple(solve(problem, part_a) for problem in text.split('\n\n'))
 
-    board = Board(text)
+    board = Board(text, part_a)
 
     if not part_a:
         board.complete()
