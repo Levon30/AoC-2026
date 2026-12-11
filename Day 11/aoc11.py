@@ -1,6 +1,5 @@
 import bisect
 
-OVERLAP = list[tuple[int, int]]
 
 def run_instruction(acc: int, line: str) -> int:
     words = line.split(' ')
@@ -136,19 +135,6 @@ class Instruction:
             c2, c1 = c.split(self.comp+1)
         self.process_solutions_count(c1, True)
         return c1.glue(c2)
-
-    def __str__(self):
-        if self.add:
-            out = f'acc + {self.num}'
-        else:
-            out = f'{self.num} - acc'
-        if self.conditional:
-            out += ' if acc '
-            if self.lt:
-                out += f'< {self.comp}'
-            else:
-                out += f'> {self.comp}'
-        return out
 
 
 def solve(text: str, part_a: bool) -> int:
