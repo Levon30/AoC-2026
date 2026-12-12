@@ -17,73 +17,76 @@ def run_instruction(acc: int, line: str) -> int:
     return int(words[2]) - acc
 
 
-class SolutionsCount(list[tuple[int | float, int]]):
+class SolutionsCount:
     def __init__(self):
-        super().__init__()
-        self.breakpoints = None
+        self.breakpoints = []
+        self.values = []
+
+    def append(self, point, value):
+        self.breakpoints.append(point)
+        self.values.append(value)
 
     @classmethod
     def unit(cls):
         obj = cls()
-        obj.append((-float('infinity'), 1))
+        obj.append(-float('infinity'), 1)
         return obj
 
     @classmethod
     def empty(cls):
         obj = cls()
-        obj.append((-float('infinity'), 0))
+        obj.append(-float('infinity'), 0)
         return obj
 
     def at(self, n: int | float) -> int:
         k = bisect.bisect_right(self.breakpoints, n)-1
-        return self[k][1]
+        return self.values[k]
 
     def split(self, x: int):
         c1 = SolutionsCount()
         c2 = SolutionsCount.empty()
 
         current = c1
-        for point, i in self:
+        for point, i in zip(self.breakpoints, self.values):
             if current is c1 and not point < x:
-                last = c1[-1][1] if c1 else 0
-                c1.append((x, 0))
+                last = c1.values[-1] if c1 else 0
+                c1.append(x, 0)
                 if point > x:
-                    c2.append((x, last))
+                    c2.append(x, last)
                 current = c2
 
-            current.append((point, i))
+            current.append(point, i)
 
         if current is c1:
-            c1.append((x, 0))
-            c2.append((x, self[-1][1]))
+            c1.append(x, 0)
+            c2.append(x, self.values[-1])
 
         return c1, c2
 
     def move(self, a: int):
-        for k, (point, i) in enumerate(self):
-            self[k] = (point+a, i)
+        for k, (point, i) in enumerate(zip(self.breakpoints, self.values)):
+            self.breakpoints[k] = point+a
+            self.values[k] = i
 
     def flip(self, a: int = 0):
-        if len(self) < 2:
+        if len(self.breakpoints) < 2:
             # Assuming the first breakpoint, if it exists, is at -inf
             return
 
-        values = [i for _, i in self[::-1]]
-        breakpoints = [-point+1 for point, _ in self[:0:-1]]
-        self[0] = (-float('infinity'), values.pop(0))
-        for k, (point, i) in enumerate(zip(breakpoints, values)):
-            self[k+1] = (point+a, i)
+        breakpoints = [-point+1 for point in self.breakpoints[:0:-1]]
+        values = self.values[::-1]
+        self.breakpoints[0] = -float('infinity')
+        self.values[0] = values.pop(0)
 
-    def get_breakpoints(self):
-        self.breakpoints = [point for point, _ in self]
+        for k, (point, i) in enumerate(zip(breakpoints, values)):
+            self.breakpoints[k+1] = point+a
+            self.values[k+1] = i
 
     def glue(self, other) -> 'SolutionsCount':
-        self.get_breakpoints()
-        other.get_breakpoints()
         breakpoints = sorted(list(set(self.breakpoints).union(set(other.breakpoints))))
         new = SolutionsCount()
         for point in breakpoints:
-            new.append((point, self.at(point) + other.at(point)))
+            new.append(point, self.at(point) + other.at(point))
         return new
 
 
@@ -166,7 +169,6 @@ def solve(text: str, part_a: bool) -> int:
     for instruction in instructions:
         c = instruction.process_solutions_count(c)
 
-    c.get_breakpoints()
     return c.at(2026)
 
 
