@@ -114,7 +114,7 @@ class Board:
         if must_connect > 1:
             return get_tile(*[side is True for side in sides])
 
-        can_connect = sides.count(None) + sides.count(True)
+        can_connect = must_connect + sides.count(None)
         if can_connect < 3:
             assert can_connect == 2
             return get_tile(*[side is not False for side in sides])
