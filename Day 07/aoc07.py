@@ -1,7 +1,10 @@
 import abc
+from collections import Counter
 
 
 class Instruction(metaclass=abc.ABCMeta):
+
+    waypoints: set[str]
 
     @classmethod
     def from_line(cls, line: list[str]):
@@ -17,10 +20,6 @@ class Instruction(metaclass=abc.ABCMeta):
         return FromInstruction(line[0], line[4], dx, dy)
 
     @abc.abstractmethod
-    def waypoints(self) -> set[str]:
-        pass
-
-    @abc.abstractmethod
     def solve_for(self, waypoint: str):
         pass
 
@@ -30,9 +29,7 @@ class AtInstruction(Instruction):
         self.waypoint = waypoint
         self.x = x
         self.y = y
-
-    def waypoints(self) -> set[str]:
-        return {self.waypoint}
+        self.waypoints = {self.waypoint}
 
     def solve_for(self, waypoint: str):
         raise NotImplementedError
@@ -48,9 +45,7 @@ class FromInstruction(Instruction):
         self.b = b
         self.dx = dx
         self.dy = dy
-
-    def waypoints(self) -> set[str]:
-        return {self.a, self.b}
+        self.waypoints = {self.a, self.b}
 
     def solve_for(self, waypoint: str) -> tuple[str, int, int]:
         if waypoint == self.a:
@@ -66,9 +61,7 @@ class BetweenInstruction(Instruction):
         self.a = a
         self.x = x
         self.y = y
-
-    def waypoints(self) -> set[str]:
-        return {self.a, self.x, self.y}
+        self.waypoints = {self.a, self.x, self.y}
 
     def solve_for(self, waypoint: str) -> tuple[tuple[float, str], tuple[float, str]]:
         # If this function returns (c, 'x'), (d, 'y'), then
@@ -85,10 +78,9 @@ class BetweenInstruction(Instruction):
         return f'{self.a} between {self.x} and {self.y}'
 
 
-def find_instruction(anchor: str,
-                     instructions: list[Instruction]) -> Instruction:
+def find_instruction(waypoint: str, instructions: list[Instruction]) -> Instruction:
     for instruction in instructions:
-        if anchor not in instruction.waypoints():
+        if waypoint not in instruction.waypoints:
             continue
 
         instructions.remove(instruction)
@@ -97,19 +89,19 @@ def find_instruction(anchor: str,
     raise ValueError
 
 
-def eliminate(anchor: str,
+def eliminate(waypoint: str,
               instructions: list[Instruction],
               waypoints: list[str],
               combination: list[int],
               offset: list[int]
               ) -> None:
 
-    anchor_index = waypoints.index(anchor)
+    anchor_index = waypoints.index(waypoint)
     c = combination[anchor_index]
     if c == 0:
         return
 
-    instruction = find_instruction(anchor, instructions)
+    instruction = find_instruction(waypoint, instructions)
 
     if isinstance(instruction, AtInstruction):
         offset[0] += c*instruction.x
@@ -117,7 +109,7 @@ def eliminate(anchor: str,
         return
 
     if isinstance(instruction, FromInstruction):
-        other, dx, dy = instruction.solve_for(anchor)
+        other, dx, dy = instruction.solve_for(waypoint)
         offset[0] += c*dx
         offset[1] += c*dy
         combination[waypoints.index(other)] += c
@@ -126,7 +118,7 @@ def eliminate(anchor: str,
         return
 
     subst = []
-    for d, other in instruction.solve_for(anchor):
+    for d, other in instruction.solve_for(waypoint):
         combination[waypoints.index(other)] += c*d
         subst.append(other)
 
@@ -143,26 +135,21 @@ def solve(text: str, part_a) -> tuple[int, int]:
 
     target = 'SHOVEL' if part_a else 'X'
 
-    waypoints = []
+    waypoints = set()
     for instruction in instructions:
-        for waypoint in instruction.waypoints():
-            waypoints.append(waypoint)
+        for waypoint in instruction.waypoints:
+            waypoints.add(waypoint)
     # We remove all waypoints that only appear in one instruction (except for target)
-    singles = set()
-    for waypoint in set(waypoints):
-        if waypoint == target:
-            continue
+    c = Counter(waypoint for instruction in instructions for waypoint in instruction.waypoints)
+    singles = {waypoint for waypoint, n in c.items() if n == 1}
+    singles.remove(target)
 
-        l = waypoints.count(waypoint)
-        if l == 1:
-            singles.add(waypoint)
-
-    for instruction in instructions[::]:
-        if instruction.waypoints().intersection(singles):
+    for instruction in instructions[:]:
+        if instruction.waypoints.intersection(singles):
             instructions.remove(instruction)
 
     # Now every waypoint (except for target) appears in exactly 2 instructions.
-    waypoints = list(set(waypoints).difference(singles))
+    waypoints = list(waypoints.difference(singles))
     combination = [1 if waypoint == target else 0 for waypoint in waypoints]
     offset = [0, 0]
     eliminate(target, instructions, waypoints, combination, offset)
