@@ -193,16 +193,20 @@ def run(title: str, filename: str, expected: int | None) -> None:
 
 
 def main():
-    import time
-
-    t_start = time.perf_counter()
 
     run('Test A', 'test_input.txt', 19472200)
     run('Problem A', 'input.txt', 955850249147212)
 
-    delay = time.perf_counter() - t_start
-    print(f'All problems passed in {delay:.04f}s.')
 
+def timed_main():
+    import time
 
-if __name__ == '__main__':
+    t_start = time.perf_counter()
     main()
+    delay = time.perf_counter() - t_start
+
+    print(f"All problems passed in {delay:.04f}s.")
+
+
+if __name__ == "__main__":
+    timed_main()

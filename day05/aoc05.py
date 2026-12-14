@@ -63,12 +63,8 @@ def run(title: str, filename: str, part_a: bool, expected: int | None) -> None:
 
 
 def main():
-    import time
-
     test_solutions = 4268, 35332647
     solutions = 24710, 41211994
-
-    t_start = time.perf_counter()
 
     run('Test A', 'test_input.txt', True, test_solutions[0])
     run('Test B', 'test_input.txt', False, test_solutions[1])
@@ -76,9 +72,16 @@ def main():
     run('Problem A', 'input.txt', True, solutions[0])
     run('Problem B', 'input.txt', False, solutions[1])
 
-    delay = time.perf_counter() - t_start
-    print(f'All problems passed in {delay:.04f}s.')
 
+def timed_main():
+    import time
 
-if __name__ == '__main__':
+    t_start = time.perf_counter()
     main()
+    delay = time.perf_counter() - t_start
+
+    print(f"All problems passed in {delay:.04f}s.")
+
+
+if __name__ == "__main__":
+    timed_main()
