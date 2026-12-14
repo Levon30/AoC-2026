@@ -144,12 +144,13 @@ def find_instruction(anchor: str,
 
     raise ValueError
 
-def substitute(anchor: str,
-               instructions: list[Instruction],
-               waypoints: list[str],
-               combination: list[int],
-               offset: list[int]
-               ) -> None:
+
+def eliminate(anchor: str,
+              instructions: list[Instruction],
+              waypoints: list[str],
+              combination: list[int],
+              offset: list[int]
+              ) -> None:
 
     anchor_index = waypoints.index(anchor)
     c = combination[anchor_index]
@@ -169,7 +170,7 @@ def substitute(anchor: str,
         offset[1] += c*dy
         combination[waypoints.index(other)] += c
         combination[anchor_index] = 0
-        substitute(other, instructions, waypoints, combination, offset)
+        eliminate(other, instructions, waypoints, combination, offset)
         return
 
     subst = []
@@ -180,7 +181,7 @@ def substitute(anchor: str,
     combination[anchor_index] = 0
 
     for other in subst:
-        substitute(other, instructions, waypoints, combination, offset)
+        eliminate(other, instructions, waypoints, combination, offset)
 
 
 def solve(text: str, part_a) -> tuple[int, int]:
@@ -212,7 +213,7 @@ def solve(text: str, part_a) -> tuple[int, int]:
     waypoints = list(set(waypoints).difference(singles))
     combination = [1 if waypoint == target else 0 for waypoint in waypoints]
     offset = [0, 0]
-    substitute(target, instructions, waypoints, combination, offset)
+    eliminate(target, instructions, waypoints, combination, offset)
 
     return offset[0], offset[1]
 
