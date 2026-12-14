@@ -148,7 +148,6 @@ def substitute(anchor: str,
                instructions: list[Instruction],
                waypoints: list[str],
                combination: list[int],
-               coordinates: dict[str, tuple[int, int]],
                offset: list[int]
                ) -> None:
 
@@ -160,7 +159,8 @@ def substitute(anchor: str,
     instruction = find_instruction(anchor, instructions)
 
     if isinstance(instruction, AtInstruction):
-        coordinates[anchor] = instruction.x, instruction.y
+        offset[0] += c*instruction.x
+        offset[1] += c*instruction.y
         return
 
     if isinstance(instruction, FromInstruction):
@@ -169,7 +169,7 @@ def substitute(anchor: str,
         offset[1] += c*dy
         combination[waypoints.index(other)] += c
         combination[anchor_index] = 0
-        substitute(other, instructions, waypoints, combination, coordinates, offset)
+        substitute(other, instructions, waypoints, combination, offset)
         return
 
     subst = []
@@ -180,11 +180,8 @@ def substitute(anchor: str,
     combination[anchor_index] = 0
 
     for other in subst:
-        substitute(other, instructions, waypoints, combination, coordinates, offset)
+        substitute(other, instructions, waypoints, combination, offset)
 
-
-# GQJ is -50,+312 from QM
-# GQJ is +103,+37 from GQ
 
 def solve(text: str, part_a) -> tuple[int, int]:
     instructions = []
@@ -214,19 +211,10 @@ def solve(text: str, part_a) -> tuple[int, int]:
     # Now every waypoint (except for target) appears in exactly 2 instructions.
     waypoints = list(set(waypoints).difference(singles))
     combination = [1 if waypoint == target else 0 for waypoint in waypoints]
-    coordinates = {}
     offset = [0, 0]
-    substitute(target, instructions, waypoints, combination, coordinates, offset)
+    substitute(target, instructions, waypoints, combination, offset)
 
-    x, y = offset
-    for l, waypoint in zip(combination, waypoints):
-        if l == 0:
-            continue
-        wx, wy = coordinates[waypoint]
-        x += l*wx
-        y += l*wy
-
-    return x, y
+    return offset[0], offset[1]
 
 
 def run(title: str, filename: str, part_a: bool, expected: tuple[int, int] | None) -> None:
@@ -243,13 +231,12 @@ def run(title: str, filename: str, part_a: bool, expected: tuple[int, int] | Non
 def main():
     import time
 
-    test_solutions = (10185, 13797), None
+    test_solutions = 10185, 13797
     solutions = (14770, 18422), (10783, 16349)
 
     t_start = time.perf_counter()
 
-    run('Test A', 'test_input.txt', True, test_solutions[0])
-    # run('Test B', 'test_input.txt', False, test_solutions[1])
+    run('Test A', 'test_input.txt', True, test_solutions)
 
     run('Problem A', 'input.txt', True, solutions[0])
     run('Problem B', 'input.txt', False, solutions[1])
