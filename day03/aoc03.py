@@ -77,8 +77,8 @@ def run(title: str, filename: str, part_a: bool, expected: int | None) -> None:
 def main():
     import time
 
-    test_solutions = None, None
-    solutions = None, None
+    test_solutions = 47, 217
+    solutions = 364, 1594
 
     t_start = time.perf_counter()
 
