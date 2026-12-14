@@ -4,15 +4,15 @@ def press(button: str, number: int) -> int:
         if button[0] == '*':
             return number * num
         return number // num
-    if '->' in button:
-        a, b = button[0], button[-1]
-        repl = str(number).replace(a, b)
-        return int(repl)
     if button == 'bksp':
         return number // 10
     if button == 'oct':
         octal = oct(number)[2:]
         return int(octal)
+    if '->' in button:
+        a, b = button[0], button[-1]
+        repl = str(number).replace(a, b)
+        return int(repl)
     app = int(button)
     return 10*number + app
 
@@ -38,15 +38,21 @@ def solve_a(text: str) -> int:
 
 def solve_b(text: str) -> int:
     buttons = parse_buttons(text)
-    numbers = [0]
-    for i in numbers:
-        for button in buttons:
-            out = press_b(button, i)
-            # print(f'{i} [{button}] {out}')
-            if out != i and out not in numbers:
-                numbers.append(out)
+    numbers = {0}
+    new_numbers = {0}
+    while new_numbers:
+        these = new_numbers.copy()
+        new_numbers = set()
+        for i in these:
+            for button in buttons:
+                out = press_b(button, i)
+                # print(f'{i} [{button}] {out}')
+                if out not in numbers:
+                    numbers.add(out)
+                    new_numbers.add(out)
 
     return sum(numbers)
+
 
 def run(title: str, filename: str, part_a: bool, expected: int | None) -> None:
     with open(filename, 'r') as f:
