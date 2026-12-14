@@ -17,10 +17,6 @@ class Instruction(metaclass=abc.ABCMeta):
         return FromInstruction(line[0], line[4], dx, dy)
 
     @abc.abstractmethod
-    def read(self, coordinates: dict[str, tuple[int, int]]) -> bool:
-        pass
-
-    @abc.abstractmethod
     def waypoints(self) -> set[str]:
         pass
 
@@ -34,10 +30,6 @@ class AtInstruction(Instruction):
         self.waypoint = waypoint
         self.x = x
         self.y = y
-
-    def read(self, coordinates: dict[str, tuple[int, int]]) -> bool:
-        coordinates[self.waypoint] = self.x, self.y
-        return True
 
     def waypoints(self) -> set[str]:
         return {self.waypoint}
@@ -57,19 +49,6 @@ class FromInstruction(Instruction):
         self.dx = dx
         self.dy = dy
 
-    def read(self, coordinates: dict[str, tuple[int, int]]) -> bool:
-        if self.a in coordinates:
-            if self.b in coordinates:
-                return True
-            x, y = coordinates[self.a]
-            coordinates[self.b] = x-self.dx, y-self.dy
-            return True
-        if self.b in coordinates:
-            x, y = coordinates[self.b]
-            coordinates[self.a] = x + self.dx, y + self.dy
-            return True
-        return False
-
     def waypoints(self) -> set[str]:
         return {self.a, self.b}
 
@@ -87,33 +66,6 @@ class BetweenInstruction(Instruction):
         self.a = a
         self.x = x
         self.y = y
-
-    def read(self, coordinates: dict[str, tuple[int, int]]) -> bool:
-        if self.x in coordinates and self.y in coordinates:
-            if self.a in coordinates:
-                return True
-            x0, y0 = coordinates[self.x]
-            x1, y1 = coordinates[self.y]
-            coordinates[self.a] = (x0+x1) // 2, (y0+y1)//2
-            return True
-
-        if self.a not in coordinates:
-            return False
-        if self.x in coordinates:
-            target = self.y
-            other = self.x
-        elif self.y in coordinates:
-            target = self.x
-            other = self.y
-        else:
-            return False
-
-        # a is between target and other, so
-        x0, y0 = coordinates[self.a]
-        x1, y1 = coordinates[other]
-        dx, dy = x0-x1, y0-y1
-        coordinates[target] = x0+dx, y0+dy
-        return True
 
     def waypoints(self) -> set[str]:
         return {self.a, self.x, self.y}
