@@ -41,7 +41,6 @@ times = [ms for _, ms in results]
 fig, ax = plt.subplots(figsize=(11, 8))
 
 def autopct(p: float) -> str:
-    print(p)
     if p < 5:
         return ''
     return f'{p:.1f}%\n{p/100*total/1000:.2f}s'
@@ -56,7 +55,6 @@ wedges, _, _ = ax.pie(
     # colors=plt.cm.Set3.colors
 )
 
-# Add milliseconds to the legend
 legend_labels = [
     f'Day {day}: {ms:.2f} ms'
     for day, ms in results
