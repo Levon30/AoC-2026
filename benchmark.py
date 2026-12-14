@@ -51,7 +51,7 @@ def autopct(p: float) -> str:
     print(p)
     if p < 5:
         return ''
-    return f'{p:.1f}%'
+    return f'{p:.1f}%\n{p/100*total/1000:.2f}s'
 
 wedges, _, _ = ax.pie(
     times,
@@ -59,24 +59,25 @@ wedges, _, _ = ax.pie(
     labeldistance=1.05,
     autopct=autopct,
     startangle=90,
-    counterclock=False
+    counterclock=False,
+    # colors=plt.cm.Set3.colors
 )
 
 # Add milliseconds to the legend
 legend_labels = [
-    f"Day {day}: {ms:.2f} ms"
+    f'Day {day}: {ms:.2f} ms'
     for day, ms in results
 ]
 
 ax.legend(
     wedges,
     legend_labels,
-    title="Execution times",
-    loc="center left",
+    title='Execution times',
+    loc='center left',
     bbox_to_anchor=(1, 0, 0.5, 1),
 )
 
-ax.set_title(f"Advent of Code Benchmark\nTotal: {total:.2f} ms")
+ax.set_title(f'Advent of Code Benchmark\nTotal: {total:.2f} ms')
 
 plt.tight_layout()
 plt.show()
