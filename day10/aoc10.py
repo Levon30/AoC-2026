@@ -17,8 +17,10 @@ class Maze:
         self.transitions: list[tuple[int, ...]] = []
         self.path_ids: dict[POINT, int] = {}
 
-        # distances to finish in single maze mode, indexed by point_id
-        self.distances: list[int] = []
+        # The direction of the goal
+        self.next_step: list[int] = []
+        # How many steps you need to take in each direction to reach the goal
+        self.required_steps: list[tuple[int, int, int, int]] = []
 
         lines = text.split('\n')
         self.height = len(lines)
@@ -64,7 +66,7 @@ class Maze:
     def make_transitions(self) -> None:
         for point in self.paths:
             neighbours = []
-            for i, direction in enumerate(directions):
+            for direction in directions:
                 p = (point[0] + direction[0], point[1] + direction[1])
                 if p in self.paths:
                     neighbours.append(self.path_ids[p])
@@ -72,32 +74,47 @@ class Maze:
                     neighbours.append(self.path_ids[point])
             self.transitions.append(tuple(neighbours))
 
-    def make_distance_map(self) -> None:
-        self.distances = [-1 for _ in self.paths]
+    def make_solution_map(self) -> None:
+        """This function calculates self.next_step and self.required_steps.
+        This assumes that the maze is loop-free (i.e. a tree)."""
+        next_step: list[int] = [-1 for _ in self.paths]
+        required_steps = [[0, 0, 0, 0] for _ in self.paths]
+
         for shelter in self.shelters:
-            self.set_distance_for(self.path_ids[shelter], 0)
+            point = self.path_ids[shelter]
+            states: set[tuple[int, tuple[int, ...]]] = {(point, (0, 0, 0, 0))}
+            burned = {point}
+            while states:
+                point, steps = states.pop()
+                for direction in range(4):
+                    new = self.transitions[point][direction]
+                    inv_dir = (direction+2)%4
+                    if new in burned:
+                        continue
+                    next_step[new] = inv_dir
+                    required_steps[new] = list(steps)
+                    required_steps[new][inv_dir] += 1
+                    burned.add(new)
+                    states.add((new, tuple(required_steps[new])))
 
-    def set_distance_for(self, point_id: int, distance: int) -> None:
-        # This is DFS, which only works for loop-free mazes.
-        self.distances[point_id] = distance
-        for next_point_id in self.transitions[point_id]:
-            if self.distances[next_point_id] == -1:
-                self.set_distance_for(next_point_id, distance+1)
+        self.next_step = next_step
+        self.required_steps = [tuple(steps) for steps in required_steps]
 
-    def print_distance_map(self) -> None:
+    def print_solution_map(self) -> None:
         lines = []
         for y in range(self.height):
             line = ''
             for x in range(self.width):
                 if (x, y) in self.paths:
-                    line = f'{line}{self.distances[self.path_ids[(x, y)]]: 3d}'
+                    line = f'{line}{self.next_step[self.path_ids[(x, y)]]}'
                 else:
-                    line = line + '###'
+                    line = line + '#'
             lines.append(line)
         print('\n'.join(lines))
 
     def heuristic(self, state: STATE) -> int:
-        return max(self.distances[point] for point in state)
+        # Readability fears me.
+        return sum(max(st) for st in zip(*(self.required_steps[point] for point in state)))
 
     def a_star(self) -> int:
 
@@ -150,7 +167,7 @@ def solve(text: str, part_a: bool) -> int:
 
     for board in boards:
         board.make_transitions()
-        board.make_distance_map()
+        board.make_solution_map()
         total *= board.a_star()
     return total
 
