@@ -17,8 +17,6 @@ class Maze:
         self.transitions: list[tuple[int, ...]] = []
         self.path_ids: dict[POINT, int] = {}
 
-        # The direction of the goal
-        self.next_step: list[int] = []
         # How many steps you need to take in each direction to reach the goal
         self.required_steps: list[tuple[int, int, int, int]] = []
 
@@ -75,9 +73,8 @@ class Maze:
             self.transitions.append(tuple(neighbours))
 
     def make_solution_map(self) -> None:
-        """This function calculates self.next_step and self.required_steps.
+        """This function calculates self.required_steps.
         This assumes that the maze is loop-free (i.e. a tree)."""
-        next_step: list[int] = [-1 for _ in self.paths]
         required_steps = [[0, 0, 0, 0] for _ in self.paths]
 
         for shelter in self.shelters:
@@ -91,13 +88,11 @@ class Maze:
                     inv_dir = (direction+2)%4
                     if new in burned:
                         continue
-                    next_step[new] = inv_dir
                     required_steps[new] = list(steps)
                     required_steps[new][inv_dir] += 1
                     burned.add(new)
                     states.add((new, tuple(required_steps[new])))
 
-        self.next_step = next_step
         self.required_steps = [tuple(steps) for steps in required_steps]
 
     def print_solution_map(self) -> None:
@@ -106,9 +101,11 @@ class Maze:
             line = ''
             for x in range(self.width):
                 if (x, y) in self.paths:
-                    line = f'{line}{self.next_step[self.path_ids[(x, y)]]}'
+                    point = self.path_ids[x, y]
+                    dist = sum(self.required_steps[point])
+                    line += f'{dist: 3d}'[-3:]
                 else:
-                    line = line + '#'
+                    line = line + '###'
             lines.append(line)
         print('\n'.join(lines))
 
@@ -117,6 +114,9 @@ class Maze:
         return sum(max(st) for st in zip(*(self.required_steps[point] for point in state)))
 
     def a_star(self) -> int:
+        transitions = self.transitions
+        shelter_ids = self.shelter_ids
+        heuristic = self.heuristic
 
         start_state = tuple(self.robot_ids)
         g_cost: dict[STATE, int] = {start_state: 0}
@@ -127,6 +127,7 @@ class Maze:
         while True:
             if new_items:
                 _, neg_g, state = heapq.heappushpop(fringe, new_items[0])
+                new_items = []
             else:
                 _, neg_g, state = heapq.heappop(fringe)
             if g_cost[state] < -neg_g:
@@ -135,16 +136,16 @@ class Maze:
 
             new_items = []
             for direction in range(4):
-                new_state = tuple(self.transitions[robot][direction] for robot in state)
+                new_state = tuple(transitions[robot][direction] for robot in state)
 
-                if all(point in self.shelter_ids for point in new_state):
+                if all(point in shelter_ids for point in new_state):
                     return g_cost[state]+1
 
                 if new_state in g_cost and g_cost[state]+1 >= g_cost[new_state]:
                     continue
 
                 g_cost[new_state] = g_cost[state] + 1
-                heap_item = (g_cost[new_state] + self.heuristic(new_state), -g_cost[new_state], new_state)
+                heap_item = (g_cost[new_state] + heuristic(new_state), -g_cost[new_state], new_state)
                 new_items.append(heap_item)
 
             for new_item in new_items[1:]:
