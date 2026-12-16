@@ -156,6 +156,11 @@ class Room:
             for i in range(self.size):
                 self._calculate_recursive_distance((i,) + start)
 
+    def calculate_recursive_distances_cheese(self, n: int) -> None:
+        self.distances[n] = {}
+        for direction in range(4):
+            self._calculate_recursive_distance(tuple([self.size//2]*n) + (direction, ))
+
 
 def solve(text: str) -> int:
     rooms.clear()
