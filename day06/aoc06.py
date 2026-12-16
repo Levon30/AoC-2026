@@ -1,7 +1,7 @@
-import numpy as np
 import math
-
 from typing import Optional
+
+import numpy as np
 
 CONNECTIONS_TYPE = dict[int, set[int]]
 SQUARE_TYPE = list[list[Optional[int]]]
@@ -43,15 +43,15 @@ def pprint_square(square: SQUARE_TYPE) -> None:
     width = 5
 
     for row in square:
-        print("".join(
-            f"{'?' if value is None else value:>{width}}"
+        print(''.join(
+            f'{"?" if value is None else value:>{width}}'
             for value in row
         ))
 
 def pprint_square_2(square: SQUARE_TYPE) -> None:
     for row in square:
-        print("".join(
-            f"{' ' if value is None else '.'}"
+        print(''.join(
+            f'{" " if value is None else "."}'
             for value in row
         ))
 
@@ -194,8 +194,8 @@ def timed_main():
     main()
     delay = time.perf_counter() - t_start
 
-    print(f"All problems passed in {delay:.04f}s.")
+    print(f'All problems passed in {delay:.04f}s.')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     timed_main()

@@ -40,8 +40,8 @@ def timed_main():
     main()
     delay = time.perf_counter() - t_start
 
-    print(f"All problems passed in {delay:.04f}s.")
+    print(f'All problems passed in {delay:.04f}s.')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     timed_main()

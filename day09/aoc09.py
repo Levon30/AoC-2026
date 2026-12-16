@@ -320,7 +320,7 @@ class Board:
 
     def draw(self, size: int = 50) -> Image.Image:
 
-        img = Image.new("RGB", (self.width*size, self.height*size), "#FFFFFF")
+        img = Image.new('RGB', (self.width*size, self.height*size), '#FFFFFF')
         draw = ImageDraw.Draw(img)
 
         line_width = 5
@@ -334,28 +334,28 @@ class Board:
                 cx = x + size // 2
                 cy = y + size // 2
 
-                if tile == ".":
-                    draw.rectangle([x+margin, y+margin, x+size-margin, y+size-margin], fill="lightgray")
+                if tile == '.':
+                    draw.rectangle([x+margin, y+margin, x+size-margin, y+size-margin], fill='lightgray')
                     continue
 
-                if tile == "#":
-                    draw.rectangle([x, y, x+size-1, y+size-1], fill="black")
+                if tile == '#':
+                    draw.rectangle([x, y, x+size-1, y+size-1], fill='black')
                     continue
 
                 colour = get_colour(self.get_component(c, r))
-                if tile == "|":
+                if tile == '|':
                     draw.line([(cx, y), (cx, y+size)], fill=colour, width=line_width)
                     continue
 
-                if tile == "-":
+                if tile == '-':
                     draw.line([(x, cy), (x+size, cy)], fill=colour, width=line_width)
                     continue
 
                 endpoints = {
-                    "F": [(cx, cy), (cx, y+size), (x+size, cy)],
-                    "7": [(cx, cy), (cx, y+size), (x, cy)],
-                    "L": [(cx, cy), (cx, y), (x+size, cy)],
-                    "J": [(cx, cy), (cx, y), (x, cy)],
+                    'F': [(cx, cy), (cx, y+size), (x+size, cy)],
+                    '7': [(cx, cy), (cx, y+size), (x, cy)],
+                    'L': [(cx, cy), (cx, y), (x+size, cy)],
+                    'J': [(cx, cy), (cx, y), (x, cy)],
                 }
 
                 for endpoint in endpoints[tile][1:]:
@@ -406,8 +406,8 @@ def timed_main():
     main()
     delay = time.perf_counter() - t_start
 
-    print(f"All problems passed in {delay:.04f}s.")
+    print(f'All problems passed in {delay:.04f}s.')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     timed_main()
