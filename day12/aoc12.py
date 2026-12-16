@@ -150,11 +150,15 @@ class Room:
                 states.add((dist+step, (x, y), new_phone))
 
     def calculate_recursive_distances(self, n: int) -> None:
-        assert n > 0
         self.distances[n] = {}
-        for start in self.distances[n-1]:
+        for direction in range(4):
             for i in range(self.size):
-                self._calculate_recursive_distance((i,) + start)
+                x, y = self._get_lower_coordinate((i, direction))
+                sub_room = rooms[self.recursive[y][x]]
+                for start in sub_room.distances[n-1]:
+                    if start[-1] != direction:
+                        continue
+                    self._calculate_recursive_distance((i, ) + start)
 
     def calculate_recursive_distances_cheese(self, n: int) -> None:
         self.distances[n] = {}
@@ -169,9 +173,6 @@ def solve(text: str) -> int:
         name, recursive, mundane = s_room.split('\n\n')
         rooms[name[-3]] = Room(recursive, mundane)
 
-    # {'P': '', 'H': '023', 'm': '', 'K': '013', 'w': '012', 'd': '23', 'q': '023', 'G': '023', '2': '0123', 'D': '12', 'n': '13', 'g': '0123', 'r': '123', 'M': '02', 'p': '013', 'N': '0123', 'C': '', 'J': '013', 'T': '02', 'V': '123', 'W': '23', 'h': '01', 'b': '01', 's': '13', 'Q': '03', 'S': '12', 'v': '01', 't': '03', 'f': '03', 'R': '13', '9': '123', 'F': '012', 'B': '02', 'c': '012', 'k': '23', 'j': '12'}
-
-    # room = rooms['P']
     for i in range(9):
         for room in rooms.values():
             room.calculate_recursive_distances(i+1)
