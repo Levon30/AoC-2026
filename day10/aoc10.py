@@ -1,4 +1,6 @@
 import heapq
+import functools
+import itertools
 
 
 POINT = tuple[int, int]
@@ -6,6 +8,52 @@ STATE = tuple[int, ...]
 HEAP_ITEM = tuple[int, int, STATE]
 
 directions = [(1, 0), (0, 1), (-1, 0), (0, -1)]
+
+
+def swap(a: tuple[int, ...], mapping: list[int]) -> tuple[int, ...]:
+    return tuple(mapping[i] for i in a)
+
+
+def make_normalisation_map(a: tuple[int, ...], b: tuple[int, ...]) -> list[int]:
+    found = set()
+    mapping = []
+    for x in a+b:
+        if x not in found:
+            mapping.append(x)
+            found.add(x)
+    for x in {1, 2, 3, 4}.difference(found):
+        mapping.append(x)
+    return mapping
+
+
+@functools.cache
+def longest_subsequence(a: tuple[int, ...],
+                        b: tuple[int, ...],
+                        ) -> tuple[int, ...]:
+    if not a or not b:
+        return ()
+
+    out = ()
+    lo = 0
+    first = a[0]
+    a = a[1:]
+    if first in b:
+        out = (first,) + longest_subsequence(a, b[b.index(first)+1:])
+        lo = len(out)
+    if min(len(a), len(b)) > lo:
+        out2 = longest_subsequence(a, b)
+        if len(out2) > lo:
+            return out2
+    return out
+
+
+def shortest_supersequence(a: tuple[int, ...], b: tuple[int, ...]) -> int:
+    la = len(a)
+    lb = len(b)
+    if lb < la or (la == lb and b < a):
+        a, b = b, a
+
+    return la + lb - len(longest_subsequence(a, b))
 
 
 class Maze:
@@ -17,8 +65,10 @@ class Maze:
         self.transitions: list[tuple[int, ...]] = []
         self.path_ids: dict[POINT, int] = {}
 
-        # How many steps you need to take in each direction to reach the goal
+        # How many/what steps you need to take in each direction
+        # to reach the goal. Indexed by path id.
         self.required_steps: list[tuple[int, int, int, int]] = []
+        self.steps: list[tuple[int, ...]] = []
 
         lines = text.split('\n')
         self.height = len(lines)
@@ -76,24 +126,27 @@ class Maze:
         """This function calculates self.required_steps.
         This assumes that the maze is loop-free (i.e. a tree)."""
         required_steps = [[0, 0, 0, 0] for _ in self.paths]
+        steps: list[tuple[int, ...]] = [() for _ in self.paths]
 
         for shelter in self.shelters:
             point = self.path_ids[shelter]
             states: set[tuple[int, tuple[int, ...]]] = {(point, (0, 0, 0, 0))}
             burned = {point}
             while states:
-                point, steps = states.pop()
+                point, point_steps = states.pop()
                 for direction in range(4):
                     new = self.transitions[point][direction]
                     inv_dir = (direction+2)%4
                     if new in burned:
                         continue
-                    required_steps[new] = list(steps)
+                    steps[new] = (inv_dir,) + steps[point]
+                    required_steps[new] = list(point_steps)
                     required_steps[new][inv_dir] += 1
                     burned.add(new)
                     states.add((new, tuple(required_steps[new])))
 
         self.required_steps = [tuple(steps) for steps in required_steps]
+        self.steps = steps
 
     def print_solution_map(self) -> None:
         lines = []
@@ -113,10 +166,15 @@ class Maze:
         # Readability fears me.
         return sum(max(st) for st in zip(*(self.required_steps[point] for point in state)))
 
+    def heuristic_2(self, state: STATE) -> int:
+        return max(shortest_supersequence(self.steps[p], self.steps[q]) for p, q in itertools.combinations(state, 2))
+
     def a_star(self) -> int:
         transitions = self.transitions
         shelter_ids = self.shelter_ids
-        heuristic = self.heuristic
+        heuristic = self.heuristic_2
+        # if len(self.robots) <= 3:
+            # heuristic = self.heuristic_2
 
         start_state = tuple(self.robot_ids)
         g_cost: dict[STATE, int] = {start_state: 0}
@@ -202,8 +260,8 @@ def timed_main():
     main()
     delay = time.perf_counter() - t_start
 
-    print(f"All problems passed in {delay:.04f}s.")
+    print(f'All problems passed in {delay:.04f}s.')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     timed_main()
