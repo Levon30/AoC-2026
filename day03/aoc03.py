@@ -1,7 +1,4 @@
-def make_trees(text: str):
-    rows = text.split('\n')
-    trees = [[char == '#' for char in row] for row in rows]
-    return rows, trees, len(rows), len(trees[0])
+import itertools
 
 
 def solve_a(text: str) -> int:
@@ -9,7 +6,9 @@ def solve_a(text: str) -> int:
         tests = text.split('\n\n')
         return sum(solve_a(test) for test in tests)
 
-    rows, trees, height, width = make_trees(text)
+    rows = text.split('\n')
+    trees = [[char == '#' for char in row] for row in rows]
+    height, width = len(rows), len(trees[0])
     assert height == width
 
     squares = 0
@@ -30,35 +29,31 @@ def solve_b(text: str) -> int:
         tests = text.split('\n\n')
         return sum(solve_b(test) for test in tests)
 
-    rows, trees, height, width = make_trees(text)
-    assert height == width
+    trees: list[tuple[int, int]] = []
+    for y, row in enumerate(text.split('\n')):
+        for x, char in enumerate(row):
+            if char == '#':
+                trees.append((x, y))
 
-    squares = 0
+    tree_set = set(trees)
+    total = 0
 
-    # The corners are:
-    # 1) x          y
-    # 2) x+dx       y+dy
-    # 3) x-dy       y+dx
-    # 4) x+dx-dy    y+dx+dy
-    for y, row in enumerate(rows):
-        for x, column in enumerate(row):
-            if column != '#':
-                continue
+    for a, b in itertools.combinations(trees, 2):
+        dx = b[0] - a[0]
+        dy = b[1] - a[1]
 
-            # First do a rough estimate of what squares will be in bounds.
-            # Specifically this checks the corners adjacent to (x, y)
-            max_dx = min(width-x, height-y)
-            max_dy = min(height-y, x+1)
+        if (dx-dy) % 2:
+            continue
 
-            for dx in range(1, max_dx):
-                for dy in range(max_dy):
-                    # Now we check for the opposing corner piece
-                    if x+dx-dy >= width or y+dx+dy >= height:
-                        continue
-                    if trees[y+dy][x+dx] and trees[y+dx][x-dy] and trees[y+dx+dy][x+dx-dy]:
-                        squares += 1
+        if abs(dx) < abs(dy) or dx == dy:
+            continue
 
-    return squares
+        blue = (dx-dy) // 2
+        if (b[0] - blue, a[1] - blue) in tree_set and (a[0] + blue, b[1] + blue) in tree_set:
+            total += 1
+
+    return total
+
 
 def run(title: str, filename: str, part_a: bool, expected: int | None) -> None:
     with open(filename, 'r') as f:
@@ -92,8 +87,8 @@ def timed_main():
     main()
     delay = time.perf_counter() - t_start
 
-    print(f"All problems passed in {delay:.04f}s.")
+    print(f'All problems passed in {delay:.04f}s.')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     timed_main()
